@@ -19,8 +19,10 @@
         
         body { font-family: 'Poppins', sans-serif; background-color: #f8f9fa; overflow-x: hidden; }
         
+        /* Estructura Principal */
         #wrapper { display: flex; width: 100%; transition: all 0.3s ease; }
         
+        /* Sidebar */
         #sidebar-wrapper { 
             min-height: 100vh; 
             width: 250px; 
@@ -57,12 +59,18 @@
 
         #page-content-wrapper { width: 100%; padding: 20px; transition: all 0.3s ease; }
         
+        /* Dashboard Cards */
+        .kpi-card { border: none; border-radius: 15px; transition: transform 0.3s; }
+        .kpi-card:hover { transform: translateY(-5px); }
+
+        /* Responsive Móvil */
         @media (max-width: 768px) {
             #sidebar-wrapper { margin-left: -250px; position: fixed; }
             #wrapper.toggled #sidebar-wrapper { margin-left: 0; }
             #page-content-wrapper { padding: 15px; }
         }
 
+        /* Ayuda Flotante */
         .btn-help { width: 55px; height: 55px; font-size: 24px; transition: transform 0.3s; }
         #help-panel { width: 300px; bottom: 85px; right: 20px; position: fixed; z-index: 1050; }
         
@@ -74,12 +82,22 @@
 
     <div id="wrapper">
         <div id="sidebar-wrapper">
-            <div class="sidebar-heading"><i class="fas fa-leaf me-2"></i>DON RICARDO</div>
+            <div class="sidebar-heading">
+                <i class="fas fa-leaf me-2"></i>DON RICARDO
+            </div>
             <div class="list-group list-group-flush mt-3">
-                <a id="link-dashboard" class="list-group-item list-group-item-action active"><i class="fas fa-chart-pie me-2"></i> Dashboard</a>
-                <a id="link-productos" class="list-group-item list-group-item-action"><i class="fas fa-boxes me-2"></i> Inventario</a>
-                <a id="link-ventas" class="list-group-item list-group-item-action"><i class="fas fa-shopping-cart me-2"></i> Ventas</a>
-                <a id="link-reportes" class="list-group-item list-group-item-action"><i class="fas fa-file-invoice-dollar me-2"></i> Reportes</a>
+                <a id="link-dashboard" class="list-group-item list-group-item-action active">
+                    <i class="fas fa-chart-pie me-2"></i> Dashboard
+                </a>
+                <a id="link-productos" class="list-group-item list-group-item-action">
+                    <i class="fas fa-boxes me-2"></i> Inventario
+                </a>
+                <a id="link-ventas" class="list-group-item list-group-item-action">
+                    <i class="fas fa-shopping-cart me-2"></i> Ventas
+                </a>
+                <a id="link-reportes" class="list-group-item list-group-item-action">
+                    <i class="fas fa-file-invoice-dollar me-2"></i> Reportes
+                </a>
             </div>
         </div>
 
@@ -90,7 +108,9 @@
                     <span class="fw-bold color-verde-dr">SIM Don Ricardo</span>
                 </div>
             </nav>
-            <div id="main-content" class="container-fluid"></div>
+
+            <div id="main-content" class="container-fluid">
+                </div>
         </div>
     </div>
 
@@ -101,8 +121,8 @@
                 <button class="btn btn-sm text-white" onclick="toggleHelp()">×</button>
             </div>
             <div class="card-body p-3 small">
-                <p><strong>Ventas:</strong> El stock se descuenta automáticamente.</p>
-                <p><strong>Reportes:</strong> Use el botón "Producto Estrella" para análisis.</p>
+                <p><strong>Ventas:</strong> El stock se descuenta solo.</p>
+                <p><strong>Reportes:</strong> Filtra por fecha para ver ingresos reales.</p>
             </div>
         </div>
         <button class="btn btn-success rounded-circle shadow-lg btn-help" onclick="toggleHelp()">?</button>
@@ -114,81 +134,72 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
 
     <script>
-        // --- BASE DE DATOS LOCAL ---
+        // --- DATA CENTRALIZADA ---
         let productos = JSON.parse(localStorage.getItem('productos_dr')) || [
-            { sku: "FER-NPK-01", nombre: "Fertilizante NPK", categoria: "Fertilizantes", precio: 45.0, stock: 5 }
+            { sku: "FER-NPK-01", nombre: "Fertilizante NPK", categoria: "Fertilizantes", precio: 45.0, stock: 15 }
         ];
         let ventas = JSON.parse(localStorage.getItem('ventas_dr')) || [];
 
-        function guardarEnStorage() { localStorage.setItem('productos_dr', JSON.stringify(productos)); }
-        function guardarVentas() { localStorage.setItem('ventas_dr', JSON.stringify(ventas)); }
+        function guardarEnStorage() { 
+            localStorage.setItem('productos_dr', JSON.stringify(productos)); 
+        }
+        function guardarVentas() { 
+            localStorage.setItem('ventas_dr', JSON.stringify(ventas)); 
+        }
 
-        // --- NAVEGACIÓN ---
+        // --- LÓGICA DE NAVEGACIÓN ---
         document.addEventListener('DOMContentLoaded', () => {
             const menuToggle = document.getElementById('menu-toggle');
             if(menuToggle) {
                 menuToggle.addEventListener('click', () => document.getElementById('wrapper').classList.toggle('toggled'));
             }
+
+            document.querySelectorAll('.list-group-item').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    document.querySelectorAll('.list-group-item').forEach(el => el.classList.remove('active'));
+                    item.classList.add('active');
+                    if (window.innerWidth <= 768) document.getElementById('wrapper').classList.remove('toggled');
+                });
+            });
+
+            // Rutas
             document.getElementById('link-dashboard').onclick = renderDashboard;
             document.getElementById('link-productos').onclick = renderInventario;
             document.getElementById('link-ventas').onclick = renderVentas;
             document.getElementById('link-reportes').onclick = renderReportes;
+
             renderDashboard();
         });
 
         function toggleHelp() { document.getElementById('help-panel').classList.toggle('d-none'); }
 
-        function actualizarMenu(id) {
-            document.querySelectorAll('.list-group-item').forEach(el => el.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
-        }
-
-        // --- DASHBOARD ---
-        function renderDashboard() {
-            actualizarMenu('link-dashboard');
-            const ingresos = ventas.reduce((acc, v) => acc + v.total, 0);
-            const stockBajo = productos.filter(p => p.stock < 10).length;
-            
-            document.getElementById('main-content').innerHTML = `
-                <div class="pt-3 pb-2 mb-4 border-bottom"><h2>Panel de Control</h2></div>
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6"><div class="card p-3 border-start border-success border-5 shadow-sm"><h6>INGRESOS</h6><h4>$${ingresos.toFixed(2)}</h4></div></div>
-                    <div class="col-md-6"><div class="card p-3 border-start border-danger border-5 shadow-sm"><h6>STOCK CRÍTICO</h6><h4>${stockBajo} Items</h4></div></div>
-                </div>
-                <div class="card p-4 shadow-sm border-0"><canvas id="mainChart" style="max-height:300px"></canvas></div>`;
-            
-            const ctx = document.getElementById('mainChart').getContext('2d');
-            new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: ventas.map(v => v.fecha).slice(-5),
-                    datasets: [{ label: 'Ventas $', data: ventas.map(v => v.total).slice(-5), borderColor: '#1b4332', fill: true, backgroundColor: 'rgba(27,67,50,0.1)' }]
-                }
-            });
-        }
-
-        // --- INVENTARIO ---
+        // --- MÓDULO: INVENTARIO ---
         function renderInventario() {
-            actualizarMenu('link-productos');
             const main = document.getElementById('main-content');
             main.innerHTML = `
-                <div class="d-flex justify-content-between pt-3 pb-2 mb-3 border-bottom">
-                    <h2>Inventario</h2>
+                <div class="d-flex justify-content-between align-items-center pt-3 pb-2 mb-3 border-bottom animate__animated animate__fadeIn">
+                    <h2 class="color-verde-dr">Inventario Agronómico</h2>
                     <div>
                         <button class="btn btn-success btn-sm" onclick="mostrarModalAgregar()">+ Entrada</button>
-                        <label class="btn btn-outline-success btn-sm">CSV <input type="file" hidden onchange="importarCSV(event)"></label>
+                        <label class="btn btn-outline-success btn-sm">Subir CSV <input type="file" hidden onchange="importarCSV(event)"></label>
                     </div>
                 </div>
-                <div class="table-responsive p-3 border shadow-sm bg-white">
+                <div class="table-responsive shadow-sm border p-3 bg-white">
                     <table class="table table-hover">
-                        <thead><tr><th>SKU</th><th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Acción</th></tr></thead>
+                        <thead class="table-light">
+                            <tr><th>SKU</th><th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Acción</th></tr>
+                        </thead>
                         <tbody>
                             ${productos.map(p => `
                                 <tr class="${p.stock < 10 ? 'table-warning' : ''}">
-                                    <td>${p.sku}</td><td>${p.nombre}</td><td>${p.categoria}</td>
-                                    <td>$${p.precio.toFixed(2)}</td><td>${p.stock}</td>
+                                    <td class="fw-bold text-success">${p.sku}</td>
+                                    <td>${p.nombre}</td>
+                                    <td><span class="badge bg-light text-dark border">${p.categoria}</span></td>
+                                    <td>$${p.precio.toFixed(2)}</td>
+                                    <td class="fw-bold">${p.stock}</td>
                                     <td><button class="btn btn-sm text-danger" onclick="eliminarProducto('${p.sku}')"><i class="fas fa-trash"></i></button></td>
-                                </tr>`).join('')}
+                                </tr>
+                            `).join('')}
                         </tbody>
                     </table>
                 </div>`;
@@ -212,37 +223,47 @@
                     </div>
                     <div class="modal-footer"><button class="btn btn-success w-100" onclick="guardarEntrada()">Guardar</button></div>
                 </div></div></div>`;
-            const old = document.getElementById('modalP'); if(old) old.remove();
             document.body.insertAdjacentHTML('beforeend', modalHTML);
-            new bootstrap.Modal(document.getElementById('modalP')).show();
+            const m = new bootstrap.Modal(document.getElementById('modalP'));
+            m.show();
         }
 
         function verificarSKU(v) {
             const p = productos.find(x => x.sku === v.toUpperCase());
-            if(p) { document.getElementById('p-nombre').value = p.nombre; document.getElementById('p-precio').value = p.precio; }
+            if(p) {
+                document.getElementById('p-nombre').value = p.nombre;
+                document.getElementById('p-precio').value = p.precio;
+            }
         }
 
         function guardarEntrada() {
             const sku = document.getElementById('p-sku').value.toUpperCase();
+            const nom = document.getElementById('p-nombre').value;
+            const cat = document.getElementById('p-cat').value;
+            const pre = parseFloat(document.getElementById('p-precio').value);
             const sto = parseInt(document.getElementById('p-stock').value);
+
             const idx = productos.findIndex(x => x.sku === sku);
             if(idx !== -1) productos[idx].stock += sto;
-            else productos.push({sku, nombre: document.getElementById('p-nombre').value, categoria: document.getElementById('p-cat').value, precio: parseFloat(document.getElementById('p-precio').value), stock: sto});
+            else productos.push({sku, nombre: nom, categoria: cat, precio: pre, stock: sto});
+            
             guardarEnStorage(); renderInventario();
             bootstrap.Modal.getInstance(document.getElementById('modalP')).hide();
         }
 
-        function eliminarProducto(sku) { if(confirm("¿Eliminar?")) { productos = productos.filter(p => p.sku !== sku); guardarEnStorage(); renderInventario(); } }
+        function eliminarProducto(sku) {
+            if(confirm("¿Eliminar?")) { productos = productos.filter(p => p.sku !== sku); guardarEnStorage(); renderInventario(); }
+        }
 
-        // --- VENTAS ---
+        // --- MÓDULO: VENTAS ---
         function renderVentas() {
-            actualizarMenu('link-ventas');
             const hoy = new Date().toISOString().split('T')[0];
-            document.getElementById('main-content').innerHTML = `
-                <div class="pt-3 pb-2 mb-3 border-bottom"><h2>Ventas</h2></div>
+            const main = document.getElementById('main-content');
+            main.innerHTML = `
+                <div class="pt-3 pb-2 mb-3 border-bottom"><h2>Registrar Ventas</h2></div>
                 <div class="row">
                     <div class="col-md-4">
-                        <div class="card p-3 shadow-sm">
+                        <div class="card p-3 shadow-sm border-0">
                             <label class="small fw-bold">Producto</label>
                             <select id="s-sku" class="form-select mb-3">
                                 ${productos.map(p => `<option value="${p.sku}">${p.sku} - ${p.nombre} (${p.stock})</option>`).join('')}
@@ -250,17 +271,19 @@
                             <label class="small fw-bold">Cantidad</label>
                             <input type="number" id="s-cant" class="form-control mb-3" value="1">
                             <input type="date" id="s-fecha" class="form-control mb-3" value="${hoy}">
-                            <button class="btn btn-success w-100" onclick="ejecutarVenta()">REGISTRAR VENTA</button>
+                            <button class="btn btn-success w-100" onclick="ejecutarVenta()">VENDER</button>
                         </div>
                     </div>
                     <div class="col-md-8">
-                        <div class="table-responsive border p-3 bg-white">
+                        <div class="table-responsive bg-white border p-3">
                             <table class="table table-sm">
-                                <thead><tr><th>Fecha</th><th>Producto</th><th>Total</th><th>Acción</th></tr></thead>
+                                <thead><tr><th>Fecha</th><th>SKU</th><th>Total</th><th>Acción</th></tr></thead>
                                 <tbody>
                                     ${ventas.slice().reverse().map(v => `
-                                        <tr><td>${v.fecha}</td><td>${v.producto}</td><td>$${v.total.toFixed(2)}</td>
-                                        <td><button class="btn btn-sm text-danger" onclick="eliminarVenta(${v.id})">Anular</button></td></tr>`).join('')}
+                                        <tr>
+                                            <td>${v.fecha}</td><td>${v.sku}</td><td>$${v.total.toFixed(2)}</td>
+                                            <td><button class="btn btn-sm text-danger" onclick="eliminarVenta(${v.id})">Anular</button></td>
+                                        </tr>`).join('')}
                                 </tbody>
                             </table>
                         </div>
@@ -273,52 +296,94 @@
             const cant = parseInt(document.getElementById('s-cant').value);
             const fec = document.getElementById('s-fecha').value;
             const p = productos.find(x => x.sku === sku);
-            if(!p || p.stock < cant) return alert("Sin stock suficiente");
+
+            if(!p || p.stock < cant) return alert("Error en stock");
+
             p.stock -= cant;
             const [a, m, d] = fec.split('-');
-            ventas.push({ id: Date.now(), fecha: `${d}/${m}/${a}`, sku, producto: p.nombre, categoria: p.categoria, cantidad: cant, total: p.precio * cant });
+            const nv = { id: Date.now(), fecha: `${d}/${m}/${a}`, sku: sku, producto: p.nombre, categoria: p.categoria, cantidad: cant, total: p.precio * cant };
+            
+            ventas.push(nv);
             guardarEnStorage(); guardarVentas(); renderVentas();
         }
 
         function eliminarVenta(id) {
             const idx = ventas.findIndex(v => v.id === id);
-            const p = productos.find(x => x.sku === ventas[idx].sku);
-            if(p) p.stock += ventas[idx].cantidad;
+            const v = ventas[idx];
+            const p = productos.find(x => x.sku === v.sku);
+            if(p) p.stock += v.cantidad;
             ventas.splice(idx, 1);
             guardarEnStorage(); guardarVentas(); renderVentas();
         }
 
-        // --- REPORTES ---
+        // --- MÓDULO: REPORTES ---
         function renderReportes() {
-            actualizarMenu('link-reportes');
             document.getElementById('main-content').innerHTML = `
-                <div class="pt-3 pb-2 mb-3 border-bottom"><h2>Reportes</h2></div>
-                <div class="card p-4 text-center bg-light border-0 shadow-sm mb-4">
-                    <h6>Inteligencia de Mercado</h6>
-                    <button class="btn btn-primary" onclick="analizarTendencias()">VER PRODUCTO ESTRELLA</button>
+                <div class="pt-3 pb-2 mb-3 border-bottom"><h2>Reportes e Inteligencia</h2></div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4"><input type="date" id="f-desde" class="form-control"></div>
+                    <div class="col-md-4"><input type="date" id="f-hasta" class="form-control"></div>
+                    <div class="col-md-4"><button class="btn btn-primary w-100" onclick="analizarTendencias()">Analizar Producto Estrella</button></div>
                 </div>
                 <div id="resultados-reporte"></div>`;
         }
 
         function analizarTendencias() {
-            if(ventas.length === 0) return alert("Sin datos de ventas");
+            if(ventas.length === 0) return alert("Sin datos");
             const conteo = ventas.reduce((acc, v) => { acc[v.producto] = (acc[v.producto] || 0) + v.cantidad; return acc; }, {});
             const estrella = Object.keys(conteo).reduce((a, b) => conteo[a] > conteo[b] ? a : b);
+            
             document.getElementById('resultados-reporte').innerHTML = `
-                <div class="card p-4 bg-success text-white animate__animated animate__fadeIn">
-                    <h5>Producto con mayor demanda: ${estrella}</h5>
-                    <p class="mb-0">Total unidades vendidas: ${conteo[estrella]}</p>
+                <div class="card p-4 bg-success text-white">
+                    <h5>Producto Estrella: ${estrella}</h5>
+                    <p>Total unidades vendidas: ${conteo[estrella]}</p>
                 </div>`;
+        }
+
+        // --- MÓDULO: DASHBOARD ---
+        function renderDashboard() {
+            const ingresos = ventas.reduce((acc, v) => acc + v.total, 0);
+            const stockBajo = productos.filter(p => p.stock < 10).length;
+
+            document.getElementById('main-content').innerHTML = `
+                <div class="pt-3 pb-2 mb-3 border-bottom"><h2>Panel de Control</h2></div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="card p-4 shadow-sm border-start border-success border-5">
+                            <h6 class="text-muted">INGRESOS TOTALES</h6>
+                            <h3>$${ingresos.toLocaleString()}</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card p-4 shadow-sm border-start border-danger border-5">
+                            <h6 class="text-muted">ALERTAS DE STOCK</h6>
+                            <h3>${stockBajo} Productos</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="row mt-4">
+                    <div class="col-12"><canvas id="chartVentas" style="max-height: 300px;"></canvas></div>
+                </div>`;
+            
+            const ctx = document.getElementById('chartVentas').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ventas.map(v => v.fecha).slice(-5),
+                    datasets: [{ label: 'Ventas $', data: ventas.map(v => v.total).slice(-5), borderColor: '#1b4332' }]
+                }
+            });
         }
 
         function importarCSV(e) {
             const reader = new FileReader();
             reader.onload = (ev) => {
                 ev.target.result.split(/\r?\n/).slice(1).forEach(l => {
-                    const d = l.split(','); if(d.length < 5) return;
-                    productos.push({sku: d[0].toUpperCase(), nombre: d[1], categoria: d[2], precio: parseFloat(d[3]), stock: parseInt(d[4])});
+                    const d = l.split(',');
+                    if(d.length < 5) return;
+                    productos.push({sku: d[0], nombre: d[1], categoria: d[2], precio: parseFloat(d[3]), stock: parseInt(d[4])});
                 });
-                guardarEnStorage(); renderInventario(); alert("CSV Importado");
+                guardarEnStorage(); renderInventario();
             };
             reader.readAsText(e.target.files[0]);
         }
